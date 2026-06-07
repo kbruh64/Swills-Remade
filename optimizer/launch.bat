@@ -1,5 +1,17 @@
 @echo off
-:: Game Optimizer Launcher — runs as Administrator automatically
+:: ===========================================================================
+::  Game Optimizer — launcher
+::
+::  WHAT THIS FILE DOES (full transparency — see SECURITY.md in the repo):
+::    1. Re-launches itself as Administrator (needed to edit system settings).
+::    2. Finds your installed Python (the 'py' launcher, or 'python' on PATH).
+::    3. Runs app.py, which opens a GUI. NOTHING is changed until YOU click a
+::       tweak's APPLY button, and every change has a REVERT button.
+::
+::  This file makes NO network connections and downloads nothing. It is safe to
+::  open and read in Notepad. Windows may warn about it only because it is an
+::  unsigned downloaded script, not because it is harmful.
+:: ===========================================================================
 setlocal
 
 :: ── Self-elevate to Administrator ──────────────────────────────────────────

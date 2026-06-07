@@ -1,27 +1,34 @@
-"""Game Optimizer — main GUI application. Requires admin rights."""
+"""Game Optimizer — modern CustomTkinter GUI. Requires admin rights."""
 import ctypes
 import sys
 import threading
-import tkinter as tk
-from tkinter import messagebox, ttk
+
+import customtkinter as ctk
+from tkinter import messagebox
 
 from tweaks import ALL_TWEAKS
 
-# ── Colour palette ────────────────────────────────────────────────────────────
-BG         = "#0d0d14"
+# ── Colour palette (matches the website) ───────────────────────────────────────
+BG         = "#0a0a12"
 PANEL      = "#13131f"
+CARD       = "#16162a"
+BORDER     = "#1e1e35"
 ACCENT     = "#7b2fff"
+ACCENT_HOV = "#9450ff"
 ACCENT_DIM = "#4a1b99"
 GREEN      = "#00e676"
 RED        = "#ff1744"
+RED_HOV    = "#ff4569"
 TEXT       = "#e8e8f0"
-TEXT_DIM   = "#6b6b80"
-BORDER     = "#1e1e2e"
+TEXT_DIM   = "#6b6b8a"
+
+ctk.set_appearance_mode("dark")
+ctk.set_default_color_theme("dark-blue")
 
 
 def _is_admin() -> bool:
     try:
-        return ctypes.windll.shell32.IsUserAnAdmin()
+        return bool(ctypes.windll.shell32.IsUserAnAdmin())
     except Exception:
         return False
 
@@ -33,52 +40,50 @@ def _relaunch_as_admin():
     sys.exit()
 
 
-class TweakRow(tk.Frame):
-    def __init__(self, parent, key: str, meta: dict, on_toggle, **kw):
-        super().__init__(parent, bg=PANEL, **kw)
+class TweakRow(ctk.CTkFrame):
+    """A single tweak with a status dot, label/description, and toggle button."""
+
+    def __init__(self, parent, key: str, meta: dict, on_toggle):
+        super().__init__(parent, fg_color=CARD, corner_radius=12, border_width=1,
+                         border_color=BORDER)
         self.key = key
         self.meta = meta
         self.on_toggle = on_toggle
         self.active = False
         self.busy = False
 
-        self.columnconfigure(1, weight=1)
+        self.grid_columnconfigure(1, weight=1)
 
         # Status dot
-        self.dot = tk.Label(self, text="●", font=("Consolas", 11), bg=PANEL, fg=TEXT_DIM)
-        self.dot.grid(row=0, column=0, padx=(12, 8), pady=10)
+        self.dot = ctk.CTkLabel(self, text="●", width=20, font=ctk.CTkFont(size=14),
+                                text_color=TEXT_DIM)
+        self.dot.grid(row=0, column=0, padx=(16, 10), pady=14)
 
-        # Labels
-        text_frame = tk.Frame(self, bg=PANEL)
-        text_frame.grid(row=0, column=1, sticky="w", pady=8)
-        tk.Label(
-            text_frame, text=meta["label"], font=("Segoe UI Semibold", 10),
-            bg=PANEL, fg=TEXT, anchor="w",
-        ).pack(anchor="w")
-        tk.Label(
-            text_frame, text=meta["description"], font=("Segoe UI", 8),
-            bg=PANEL, fg=TEXT_DIM, wraplength=460, justify="left", anchor="w",
-        ).pack(anchor="w")
+        # Label + description
+        text_frame = ctk.CTkFrame(self, fg_color="transparent")
+        text_frame.grid(row=0, column=1, sticky="ew", pady=12)
+        ctk.CTkLabel(
+            text_frame, text=meta["label"], anchor="w", justify="left",
+            font=ctk.CTkFont(size=13, weight="bold"), text_color=TEXT,
+        ).pack(anchor="w", fill="x")
+        ctk.CTkLabel(
+            text_frame, text=meta["description"], anchor="w", justify="left",
+            font=ctk.CTkFont(size=11), text_color=TEXT_DIM, wraplength=420,
+        ).pack(anchor="w", fill="x")
 
         # Toggle button
-        self.btn = tk.Button(
-            self, text="APPLY", font=("Segoe UI Semibold", 8),
-            bg=ACCENT, fg="white", activebackground=ACCENT_DIM, activeforeground="white",
-            relief="flat", cursor="hand2", padx=14, pady=6,
-            command=self._click,
+        self.btn = ctk.CTkButton(
+            self, text="APPLY", width=88, height=32, corner_radius=8,
+            font=ctk.CTkFont(size=11, weight="bold"),
+            fg_color=ACCENT, hover_color=ACCENT_HOV, command=self._click,
         )
-        self.btn.grid(row=0, column=2, padx=12, pady=10)
-
-        # Separator
-        tk.Frame(self, bg=BORDER, height=1).grid(
-            row=1, column=0, columnspan=3, sticky="ew"
-        )
+        self.btn.grid(row=0, column=2, padx=16, pady=14)
 
     def _click(self):
         if self.busy:
             return
         self.busy = True
-        self.btn.config(state="disabled", text="...")
+        self.btn.configure(state="disabled", text="…")
         threading.Thread(target=self._run_tweak, daemon=True).start()
 
     def _run_tweak(self):
@@ -90,164 +95,121 @@ class TweakRow(tk.Frame):
                 self.meta["apply"]()
                 self.after(0, self._set_active)
         except Exception as exc:
-            self.after(0, lambda: self._show_error(str(exc)))
+            msg = str(exc)
+            self.after(0, lambda: self._show_error(msg))
         finally:
             self.busy = False
 
     def _set_active(self):
         self.active = True
-        self.dot.config(fg=GREEN)
-        self.btn.config(state="normal", text="REVERT", bg=RED)
+        self.dot.configure(text_color=GREEN)
+        self.btn.configure(state="normal", text="REVERT", fg_color=RED,
+                           hover_color=RED_HOV)
         self.on_toggle(self.key, True)
 
     def _set_inactive(self):
         self.active = False
-        self.dot.config(fg=TEXT_DIM)
-        self.btn.config(state="normal", text="APPLY", bg=ACCENT)
+        self.dot.configure(text_color=TEXT_DIM)
+        self.btn.configure(state="normal", text="APPLY", fg_color=ACCENT,
+                           hover_color=ACCENT_HOV)
         self.on_toggle(self.key, False)
 
     def _show_error(self, msg: str):
-        self.btn.config(state="normal", text="APPLY" if not self.active else "REVERT")
+        self.btn.configure(state="normal", text="REVERT" if self.active else "APPLY")
         messagebox.showerror("Optimizer Error", f"{self.meta['label']}:\n\n{msg}")
 
 
-class CategoryFrame(tk.Frame):
-    def __init__(self, parent, title: str, tweaks: dict, on_toggle, **kw):
-        super().__init__(parent, bg=BG, **kw)
-        self.rows: dict[str, TweakRow] = {}
-
-        # Category header
-        hdr = tk.Frame(self, bg=BG)
-        hdr.pack(fill="x", padx=16, pady=(16, 4))
-        tk.Label(
-            hdr, text=title.upper(), font=("Segoe UI Semibold", 8),
-            bg=BG, fg=ACCENT,
-        ).pack(side="left")
-
-        # Tweaks container
-        container = tk.Frame(self, bg=PANEL, relief="flat", bd=0)
-        container.pack(fill="x", padx=16, pady=(0, 4))
-
-        for key, meta in tweaks.items():
-            row = TweakRow(container, key, meta, on_toggle)
-            row.pack(fill="x")
-            self.rows[key] = row
-
-
-class App(tk.Tk):
+class App(ctk.CTk):
     def __init__(self):
         super().__init__()
         self.title("Game Optimizer")
-        self.geometry("640x820")
-        self.minsize(580, 600)
-        self.resizable(True, True)
-        self.configure(bg=BG)
+        self.geometry("680x840")
+        self.minsize(600, 640)
+        self.configure(fg_color=BG)
 
         self._active_count = 0
+        self._rows: list[TweakRow] = []
         self._build_ui()
 
     def _build_ui(self):
-        # ── Title bar area ────────────────────────────────────────────────────
-        header = tk.Frame(self, bg=BG)
-        header.pack(fill="x", padx=20, pady=(20, 8))
+        self.grid_columnconfigure(0, weight=1)
+        self.grid_rowconfigure(2, weight=1)
 
-        tk.Label(
+        # ── Header ─────────────────────────────────────────────────────────────
+        header = ctk.CTkFrame(self, fg_color="transparent")
+        header.grid(row=0, column=0, sticky="ew", padx=24, pady=(24, 8))
+        header.grid_columnconfigure(0, weight=1)
+
+        ctk.CTkLabel(
             header, text="GAME OPTIMIZER",
-            font=("Segoe UI Black", 18), bg=BG, fg=TEXT,
-        ).pack(side="left")
+            font=ctk.CTkFont(size=22, weight="bold"), text_color=TEXT,
+        ).grid(row=0, column=0, sticky="w")
 
-        self.status_badge = tk.Label(
-            header, text="0 active",
-            font=("Segoe UI", 9), bg=ACCENT_DIM, fg="white",
-            padx=10, pady=4,
+        self.status_badge = ctk.CTkLabel(
+            header, text="0 active", width=80, height=28, corner_radius=999,
+            font=ctk.CTkFont(size=12), fg_color=ACCENT_DIM, text_color="white",
         )
-        self.status_badge.pack(side="right", pady=6)
+        self.status_badge.grid(row=0, column=1, sticky="e")
 
-        # Warning label if not admin
+        # Admin warning banner
         if not _is_admin():
-            tk.Label(
-                self,
+            warn = ctk.CTkFrame(self, fg_color="#2a1010", corner_radius=8)
+            warn.grid(row=1, column=0, sticky="ew", padx=24, pady=(0, 8))
+            ctk.CTkLabel(
+                warn,
                 text="⚠  Not running as Administrator — some tweaks will fail.",
-                font=("Segoe UI", 9), bg="#2a1010", fg="#ff6b6b",
-                pady=6,
-            ).pack(fill="x", padx=16)
-
-        # Divider
-        tk.Frame(self, bg=BORDER, height=1).pack(fill="x", padx=16, pady=(4, 0))
+                font=ctk.CTkFont(size=12), text_color="#ff6b6b",
+            ).pack(padx=12, pady=8, anchor="w")
 
         # ── Scrollable tweak list ──────────────────────────────────────────────
-        outer = tk.Frame(self, bg=BG)
-        outer.pack(fill="both", expand=True, padx=0, pady=0)
-
-        canvas = tk.Canvas(outer, bg=BG, highlightthickness=0, bd=0)
-        scrollbar = ttk.Scrollbar(outer, orient="vertical", command=canvas.yview)
-        canvas.configure(yscrollcommand=scrollbar.set)
-
-        scrollbar.pack(side="right", fill="y")
-        canvas.pack(side="left", fill="both", expand=True)
-
-        inner = tk.Frame(canvas, bg=BG)
-        canvas_window = canvas.create_window((0, 0), window=inner, anchor="nw")
-
-        def _on_configure(event):
-            canvas.configure(scrollregion=canvas.bbox("all"))
-            canvas.itemconfig(canvas_window, width=canvas.winfo_width())
-
-        inner.bind("<Configure>", _on_configure)
-        canvas.bind("<Configure>", lambda e: canvas.itemconfig(canvas_window, width=e.width))
-
-        # Mouse wheel scroll
-        canvas.bind_all("<MouseWheel>", lambda e: canvas.yview_scroll(-1 * (e.delta // 120), "units"))
+        scroll = ctk.CTkScrollableFrame(self, fg_color="transparent")
+        scroll.grid(row=2, column=0, sticky="nsew", padx=16, pady=4)
+        scroll.grid_columnconfigure(0, weight=1)
 
         for category, tweaks in ALL_TWEAKS.items():
-            CategoryFrame(inner, category, tweaks, self._on_toggle).pack(fill="x")
+            ctk.CTkLabel(
+                scroll, text=category.upper(), anchor="w",
+                font=ctk.CTkFont(size=11, weight="bold"), text_color=ACCENT,
+            ).pack(anchor="w", padx=4, pady=(16, 6), fill="x")
 
-        # ── Bottom action bar ─────────────────────────────────────────────────
-        bar = tk.Frame(self, bg=PANEL, pady=12)
-        bar.pack(fill="x", side="bottom")
+            for key, meta in tweaks.items():
+                row = TweakRow(scroll, key, meta, self._on_toggle)
+                row.pack(fill="x", pady=3)
+                self._rows.append(row)
 
-        tk.Button(
-            bar, text="APPLY ALL",
-            font=("Segoe UI Semibold", 9), bg=ACCENT, fg="white",
-            activebackground=ACCENT_DIM, activeforeground="white",
-            relief="flat", cursor="hand2", padx=20, pady=8,
-            command=self._apply_all,
-        ).pack(side="left", padx=16)
+        # ── Bottom action bar ──────────────────────────────────────────────────
+        bar = ctk.CTkFrame(self, fg_color=PANEL, corner_radius=0)
+        bar.grid(row=3, column=0, sticky="ew")
+        bar.grid_columnconfigure(2, weight=1)
 
-        tk.Button(
-            bar, text="REVERT ALL",
-            font=("Segoe UI Semibold", 9), bg="#222230", fg=TEXT,
-            activebackground="#2e2e44", activeforeground=TEXT,
-            relief="flat", cursor="hand2", padx=20, pady=8,
-            command=self._revert_all,
-        ).pack(side="left", padx=4)
+        ctk.CTkButton(
+            bar, text="APPLY ALL", width=120, height=38, corner_radius=8,
+            font=ctk.CTkFont(size=12, weight="bold"),
+            fg_color=ACCENT, hover_color=ACCENT_HOV, command=self._apply_all,
+        ).grid(row=0, column=0, padx=(16, 6), pady=14)
 
-        tk.Label(
-            bar,
-            text="Requires Administrator • Reboot may be needed for some changes",
-            font=("Segoe UI", 8), bg=PANEL, fg=TEXT_DIM,
-        ).pack(side="right", padx=16)
+        ctk.CTkButton(
+            bar, text="REVERT ALL", width=120, height=38, corner_radius=8,
+            font=ctk.CTkFont(size=12, weight="bold"),
+            fg_color="#222230", hover_color="#2e2e44", command=self._revert_all,
+        ).grid(row=0, column=1, padx=6, pady=14)
 
-        # Store reference to inner frame to iterate rows later
-        self._category_frames: list[CategoryFrame] = [
-            w for w in inner.winfo_children() if isinstance(w, CategoryFrame)
-        ]
+        ctk.CTkLabel(
+            bar, text="Requires Administrator • Reboot may be needed for some changes",
+            font=ctk.CTkFont(size=11), text_color=TEXT_DIM,
+        ).grid(row=0, column=2, sticky="e", padx=16)
 
     def _on_toggle(self, key: str, active: bool):
         self._active_count += 1 if active else -1
-        self.status_badge.config(text=f"{self._active_count} active")
-
-    def _iter_rows(self):
-        for cf in self._category_frames:
-            yield from cf.rows.values()
+        self.status_badge.configure(text=f"{self._active_count} active")
 
     def _apply_all(self):
-        for row in self._iter_rows():
+        for row in self._rows:
             if not row.active and not row.busy:
                 row._click()
 
     def _revert_all(self):
-        for row in self._iter_rows():
+        for row in self._rows:
             if row.active and not row.busy:
                 row._click()
 
