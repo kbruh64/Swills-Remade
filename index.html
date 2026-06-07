@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Game Optimizer — Download</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #0a0a12;
+      --surface:   #11111c;
+      --card:      #16162a;
+      --border:    #1e1e35;
+      --accent:    #7b2fff;
+      --accent2:   #a855f7;
+      --glow:      rgba(123,47,255,.35);
+      --green:     #00e676;
+      --text:      #e8e8f0;
+      --muted:     #6b6b8a;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: "Segoe UI", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── Noise texture overlay ── */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ── Grid lines ── */
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(123,47,255,.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(123,47,255,.04) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ── Nav ── */
+    nav {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 40px;
+      height: 60px;
+      background: rgba(10,10,18,.85);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-logo {
+      font-weight: 800;
+      font-size: 1rem;
+      letter-spacing: .15em;
+      color: var(--text);
+      text-transform: uppercase;
+    }
+
+    .nav-logo span { color: var(--accent2); }
+
+    .nav-links { display: flex; gap: 32px; }
+    .nav-links a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: .85rem;
+      letter-spacing: .05em;
+      transition: color .2s;
+    }
+    .nav-links a:hover { color: var(--text); }
+
+    /* ── Hero ── */
+    .hero {
+      position: relative;
+      z-index: 1;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 80px 24px 60px;
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(123,47,255,.15);
+      border: 1px solid rgba(123,47,255,.4);
+      border-radius: 999px;
+      padding: 6px 16px;
+      font-size: .75rem;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: var(--accent2);
+      margin-bottom: 32px;
+    }
+
+    .hero-badge::before {
+      content: "";
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 6px var(--green);
+      animation: pulse 2s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50%       { opacity: .4; }
+    }
+
+    .hero h1 {
+      font-size: clamp(2.8rem, 7vw, 5.5rem);
+      font-weight: 900;
+      line-height: 1.05;
+      letter-spacing: -.02em;
+      margin-bottom: 24px;
+    }
+
+    .hero h1 .grad {
+      background: linear-gradient(135deg, #c084fc 0%, #7b2fff 50%, #4f46e5 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .hero p {
+      max-width: 560px;
+      color: var(--muted);
+      font-size: 1.05rem;
+      line-height: 1.7;
+      margin-bottom: 48px;
+    }
+
+    /* Glow blob behind headline */
+    .hero-glow {
+      position: absolute;
+      width: 600px; height: 600px;
+      background: radial-gradient(circle, rgba(123,47,255,.18) 0%, transparent 70%);
+      border-radius: 50%;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -60%);
+      pointer-events: none;
+    }
+
+    /* ── Download button ── */
+    .btn-download {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      background: linear-gradient(135deg, var(--accent) 0%, #4f46e5 100%);
+      color: #fff;
+      font-weight: 700;
+      font-size: 1rem;
+      letter-spacing: .04em;
+      padding: 16px 40px;
+      border-radius: 12px;
+      text-decoration: none;
+      border: none;
+      cursor: pointer;
+      box-shadow: 0 0 40px var(--glow);
+      transition: transform .2s, box-shadow .2s, filter .2s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn-download::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(255,255,255,.15) 0%, transparent 60%);
+      pointer-events: none;
+    }
+
+    .btn-download:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 0 60px var(--glow);
+      filter: brightness(1.1);
+    }
+
+    .btn-download:active { transform: translateY(0); }
+
+    .btn-icon {
+      width: 20px; height: 20px;
+      fill: white;
+    }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: .85rem;
+      text-decoration: none;
+      margin-top: 16px;
+      transition: color .2s;
+    }
+    .btn-secondary:hover { color: var(--text); }
+
+    .cta-group {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    /* ── Stats strip ── */
+    .stats {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 1px;
+      margin: 0 auto;
+      max-width: 700px;
+      padding-bottom: 80px;
+    }
+
+    .stat {
+      flex: 1;
+      min-width: 160px;
+      padding: 28px 24px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      text-align: center;
+    }
+
+    .stat:first-child { border-radius: 12px 0 0 12px; }
+    .stat:last-child  { border-radius: 0 12px 12px 0; }
+
+    .stat-num {
+      font-size: 2rem;
+      font-weight: 800;
+      color: var(--accent2);
+    }
+
+    .stat-label {
+      font-size: .75rem;
+      color: var(--muted);
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      margin-top: 4px;
+    }
+
+    /* ── Section wrapper ── */
+    section {
+      position: relative;
+      z-index: 1;
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 80px 24px;
+    }
+
+    .section-label {
+      font-size: .7rem;
+      letter-spacing: .2em;
+      text-transform: uppercase;
+      color: var(--accent2);
+      margin-bottom: 12px;
+    }
+
+    .section-title {
+      font-size: clamp(1.6rem, 3vw, 2.4rem);
+      font-weight: 800;
+      margin-bottom: 48px;
+      letter-spacing: -.02em;
+    }
+
+    /* ── Feature grid ── */
+    .features {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+    }
+
+    .feature-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 28px;
+      transition: border-color .25s, transform .25s;
+    }
+
+    .feature-card:hover {
+      border-color: rgba(123,47,255,.5);
+      transform: translateY(-4px);
+    }
+
+    .feature-icon {
+      width: 44px; height: 44px;
+      background: rgba(123,47,255,.15);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.3rem;
+      margin-bottom: 16px;
+    }
+
+    .feature-card h3 {
+      font-size: .95rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .feature-card p {
+      font-size: .82rem;
+      color: var(--muted);
+      line-height: 1.65;
+    }
+
+    /* ── Tweak list ── */
+    .tweak-list {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .tweak-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px 20px;
+      transition: border-color .2s;
+    }
+
+    .tweak-item:hover { border-color: rgba(123,47,255,.4); }
+
+    .tweak-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--accent2);
+      flex-shrink: 0;
+      margin-top: 6px;
+      box-shadow: 0 0 8px var(--glow);
+    }
+
+    .tweak-item h4 {
+      font-size: .9rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .tweak-item p {
+      font-size: .78rem;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .tweak-tag {
+      margin-left: auto;
+      flex-shrink: 0;
+      font-size: .65rem;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: var(--accent2);
+      background: rgba(123,47,255,.12);
+      border: 1px solid rgba(123,47,255,.25);
+      border-radius: 999px;
+      padding: 3px 10px;
+      align-self: flex-start;
+      margin-top: 2px;
+    }
+
+    /* ── CTA section ── */
+    .cta-section {
+      text-align: center;
+      padding: 100px 24px;
+      background: linear-gradient(180deg, transparent, rgba(123,47,255,.06) 50%, transparent);
+    }
+
+    .cta-section h2 {
+      font-size: clamp(1.8rem, 4vw, 3rem);
+      font-weight: 900;
+      margin-bottom: 16px;
+      letter-spacing: -.02em;
+    }
+
+    .cta-section p {
+      color: var(--muted);
+      font-size: .95rem;
+      margin-bottom: 40px;
+      max-width: 480px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    /* ── Warning banner ── */
+    .warning {
+      background: rgba(255,183,0,.06);
+      border: 1px solid rgba(255,183,0,.2);
+      border-radius: 10px;
+      padding: 16px 20px;
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      max-width: 700px;
+      margin: 0 auto 40px;
+      font-size: .82rem;
+      color: #fbbf24;
+      line-height: 1.6;
+    }
+
+    .warning-icon { font-size: 1.1rem; flex-shrink: 0; }
+
+    /* ── Footer ── */
+    footer {
+      position: relative;
+      z-index: 1;
+      border-top: 1px solid var(--border);
+      padding: 32px 40px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+      color: var(--muted);
+      font-size: .8rem;
+    }
+
+    /* ── Responsive ── */
+    @media (max-width: 600px) {
+      nav { padding: 0 20px; }
+      .nav-links { display: none; }
+      footer { flex-direction: column; text-align: center; }
+      .stat:first-child, .stat:last-child { border-radius: 0; }
+      .stat:first-child { border-radius: 12px 12px 0 0; }
+      .stat:last-child  { border-radius: 0 0 12px 12px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ── Nav ── -->
+  <nav>
+    <div class="nav-logo">Game<span>Opt</span></div>
+    <div class="nav-links">
+      <a href="#features">Features</a>
+      <a href="#tutorial">Tutorial</a>
+      <a href="#tweaks">Tweaks</a>
+      <a href="#download">Download</a>
+    </div>
+  </nav>
+
+  <!-- ── Hero ── -->
+  <div class="hero">
+    <div class="hero-glow"></div>
+
+    <div class="hero-badge">Free &amp; Open Source</div>
+
+    <h1>
+      Your PC.<br>
+      <span class="grad">Fully Optimized.</span>
+    </h1>
+
+    <p>
+      One-click Windows system tweaks that reduce input latency, free up RAM,
+      kill background telemetry, and push your CPU and GPU to their limits for gaming.
+    </p>
+
+    <div class="cta-group">
+      <a class="btn-download" href="optimizer/launch.bat" download="GameOptimizer_launch.bat">
+        <svg class="btn-icon" viewBox="0 0 24 24"><path d="M12 16l-5-5 1.41-1.41L11 13.17V4h2v9.17l2.59-2.58L17 11l-5 5zm-7 2h14v2H5v-2z"/></svg>
+        Download for Windows
+      </a>
+      <a class="btn-secondary" href="https://github.com/kbruh64/Swills-Remade" target="_blank" rel="noopener">
+        View source on GitHub →
+      </a>
+    </div>
+  </div>
+
+  <!-- ── Stats ── -->
+  <div class="stats" id="features">
+    <div class="stat">
+      <div class="stat-num">11</div>
+      <div class="stat-label">System Tweaks</div>
+    </div>
+    <div class="stat">
+      <div class="stat-num">0</div>
+      <div class="stat-label">3rd-Party Deps</div>
+    </div>
+    <div class="stat">
+      <div class="stat-num">1-Click</div>
+      <div class="stat-label">Revert All</div>
+    </div>
+  </div>
+
+  <!-- ── Features ── -->
+  <section>
+    <div class="section-label">What it does</div>
+    <div class="section-title">Every angle of game performance</div>
+
+    <div class="features">
+      <div class="feature-card">
+        <div class="feature-icon">⚡</div>
+        <h3>Kernel &amp; Latency</h3>
+        <p>Disables dynamic ticking, halves input buffer sizes, and hands 100% CPU headroom to your game window.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🧵</div>
+        <h3>Process Scheduling</h3>
+        <p>Forces non-adaptive CPU chunks to the foreground app and kills background telemetry &amp; GameDVR hooks.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">💾</div>
+        <h3>RAM &amp; Virtual Memory</h3>
+        <p>Flushes the Windows Standby Cache every 60 s and disables memory compression to keep assets in physical RAM.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🎮</div>
+        <h3>GPU &amp; Power</h3>
+        <p>Activates the High Performance power plan, eliminates core parking, and forces Fullscreen Exclusive mode.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Tutorial ── -->
+  <section id="tutorial">
+    <div class="section-label">Install guide</div>
+    <div class="section-title">Download and install in 3 easy steps</div>
+
+    <div class="features">
+      <div class="feature-card">
+        <div class="feature-icon">1</div>
+        <h3>Download launch.bat</h3>
+        <p>Click the <strong>Download launch.bat</strong> button below (or the one in the <a href="#download" style="color:var(--accent2)">Download</a> section) to save the launcher to your PC. Your browser will save it as <code>GameOptimizer_launch.bat</code> — usually in your <strong>Downloads</strong> folder.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">2</div>
+        <h3>Run it as Administrator</h3>
+        <p>Open your <strong>Downloads</strong> folder, <strong>right-click</strong> the file, and choose <strong>Run as administrator</strong>. The launcher needs elevated rights to apply Windows performance tweaks — it will also re-prompt for elevation on its own if you double-click it.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">3</div>
+        <h3>Accept the prompts</h3>
+        <p>Click <strong>Yes</strong> on the Windows User Account Control (UAC) prompt and let the launcher run. When it finishes, the window pauses on <code>Press any key to continue</code>. <strong>Reboot your PC</strong> so the Dynamic Tick and kernel changes fully take effect.</p>
+      </div>
+    </div>
+
+    <div class="cta-group" style="margin-top:40px">
+      <a class="btn-download" href="optimizer/launch.bat" download="GameOptimizer_launch.bat">
+        <svg class="btn-icon" viewBox="0 0 24 24"><path d="M12 16l-5-5 1.41-1.41L11 13.17V4h2v9.17l2.59-2.58L17 11l-5 5zm-7 2h14v2H5v-2z"/></svg>
+        Download launch.bat
+      </a>
+    </div>
+  </section>
+
+  <!-- ── Tweak list ── -->
+  <section id="tweaks">
+    <div class="section-label">Full tweak list</div>
+    <div class="section-title">Transparent &amp; reversible</div>
+
+    <div class="tweak-list">
+
+      <div class="tweak-item">
+        <div class="tweak-dot"></div>
+        <div>
+          <h4>Disable Dynamic Ticking</h4>
+          <p>Stops the kernel from adjusting its clock frequency (<code>bcdedit /set disabledynamictick yes</code>), eliminating micro-stutter spikes.</p>
+        </div>
+        <span class="tweak-tag">Kernel</span>
+      </div>
+
+      <div class="tweak-item">
+        <div class="tweak-dot"></div>
+        <div>
+          <h4>High-Frequency Mouse &amp; Keyboard Polling</h4>
+          <p>Reduces <code>MouseDataQueueSize</code> and <code>KeyboardDataQueueSize</code> from 100 → 16 so input reaches the game faster.</p>
+        </div>
+        <span class="tweak-tag">Kernel</span>
+      </div>
+
+      <div class="tweak-item">
+        <div class="tweak-dot"></div>
+        <div>
+          <h4>Max CPU for Foreground</h4>
+          <p>Sets <code>SystemResponsiveness</code> to 0, removing the OS's 20% CPU reservation for background network tasks.</p>
+        </div>
+        <span class="tweak-tag">Kernel</span>
+      </div>
+
+      <div class="tweak-item">
+        <div class="tweak-dot"></div>
+        <div>
+          <h4>Foreground Priority Boost</h4>
+          <p>Sets <code>Win32PrioritySeparation</code> to 0x1A — massive, non-adaptive scheduler slices for the active game window.</p>
+        </div>
+        <span class="tweak-tag">Process</span>
+      </div>
+
+      <div class="tweak-item">
+        <div class="tweak-dot"></div>
+        <div>
+          <h4>Kill DiagTrack Telemetry</h4>
+          <p>Stops and disables the Connected User Experiences &amp; Telemetry service, eliminating background disk I/O during matches.</p>
+        </div>
+        <span class="tweak-tag">Process</span>
+      </div>
+
+      <div class="tweak-item">
+        <div class="tweak-dot"></div>
+        <div>
+          <h4>Block GameDVR Background Recording</h4>
+          <p>Flips <code>AppCaptureEnabled</code> and <code>GameDVR_Enabled</code> to 0 to stop Windows from silently recording your screen.</p>
+        </div>
+        <span class="tweak-tag">Process</span>
+      </div>
+
+      <div class="tweak-item">
+        <div class="tweak-dot"></div>
+        <div>
+          <h4>Standby Memory Purge</h4>
+          <p>Calls <code>NtSetSystemInformation</code> every 60 s to flush the Standby Cache — same as ISLC, built right in.</p>
+        </div>
+        <span class="tweak-tag">RAM</span>
+      </div>
+
+      <div class="tweak-item">
+        <div class="tweak-dot"></div>
+        <div>
+          <h4>Disable Memory Compression</h4>
+          <p>Runs <code>Disable-MMAgent -MemoryCompression</code> so game assets load into physical RAM without CPU-side compression overhead.</p>
+        </div>
+        <span class="tweak-tag">RAM</span>
+      </div>
+
+      <div class="tweak-item">
+        <div class="tweak-dot"></div>
+        <div>
+          <h4>High Performance Power Plan + No Core Parking</h4>
+          <p>Activates the High Performance plan and sets min-processor-state to 100% so no core ever sleeps mid-match.</p>
+        </div>
+        <span class="tweak-tag">GPU/Power</span>
+      </div>
+
+      <div class="tweak-item">
+        <div class="tweak-dot"></div>
+        <div>
+          <h4>Force Fullscreen Exclusive Mode</h4>
+          <p>Sets <code>GameDVR_FSEBehavior</code> to 2, routing frames directly to your display and bypassing the DWM compositor.</p>
+        </div>
+        <span class="tweak-tag">GPU/Power</span>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ── Download CTA ── -->
+  <div class="cta-section" id="download">
+    <h2>Ready to drop frames?</h2>
+    <p>Free, no installer, no telemetry. Every change is fully reversible with one click.</p>
+
+    <div class="warning">
+      <span class="warning-icon">⚠</span>
+      <span>
+        Requires <strong>Python 3.10+</strong> and must be run as <strong>Administrator</strong>.
+        The launcher will prompt for elevation automatically. A reboot may be needed for Dynamic Tick changes.
+      </span>
+    </div>
+
+    <div class="cta-group">
+      <a class="btn-download" href="optimizer/launch.bat" download="GameOptimizer_launch.bat">
+        <svg class="btn-icon" viewBox="0 0 24 24"><path d="M12 16l-5-5 1.41-1.41L11 13.17V4h2v9.17l2.59-2.58L17 11l-5 5zm-7 2h14v2H5v-2z"/></svg>
+        Download launch.bat
+      </a>
+      <a class="btn-secondary" href="https://github.com/kbruh64/Swills-Remade" target="_blank" rel="noopener">
+        Browse full source →
+      </a>
+    </div>
+  </div>
+
+  <!-- ── Footer ── -->
+  <footer>
+    <span>GameOpt — Windows only · Python 3.10+</span>
+    <span>No installer · No telemetry · Fully reversible</span>
+    <span>kbruh64 / Swills Remade</span>
+  </footer>
+
+</body>
+</html>

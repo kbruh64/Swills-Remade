@@ -1,0 +1,2 @@
+# No third-party packages required — uses only Python stdlib (tkinter, winreg, ctypes, subprocess)
+# Python 3.10+ recommended (uses union type hints)
